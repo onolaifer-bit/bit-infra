@@ -231,8 +231,7 @@ class CafeHandler(BaseHTTPRequestHandler):
 
         self.send_content(200, content, content_type)
 
-    def show_admin_page(self):
-            def show_admin_page(self, message=""):
+    def show_admin_page(self, message=""):
         """מסך הניהול עם רשימת משתמשים אמיתית מתוך Linux."""
 
         session = self.get_session()
