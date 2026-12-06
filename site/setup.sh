@@ -22,7 +22,7 @@ done
 
 # 2. התקנת כלי הרשאות ונעילת תהליך
 sudo apt-get update
-sudo apt-get install -y python3 acl util-linux
+sudo apt-get install -y python3 acl util-linux git-lfs
 
 # 3. התקנת הרכיב המוגן
 sudo install -d \
