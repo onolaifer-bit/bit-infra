@@ -4,234 +4,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ניהול משתמשים | קפה BIT</title>
+  <title>{{PAGE_TITLE}} | קפה BIT</title>
 
-  <style>
-    /* 1. עיצוב כללי */
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f4f7f5;
-      color: #171717;
-      line-height: 1.6;
-    }
-
-    /* 2. הכותרת העליונה */
-    header {
-      background: white;
-      border-bottom: 1px solid #dddddd;
-      padding: 20px;
-    }
-
-    .header-content {
-      max-width: 1000px;
-      margin: auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-
-    .logo {
-      font-size: 28px;
-      font-weight: bold;
-      color: #006b50;
-      text-decoration: none;
-    }
-
-    .account {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-    /* 3. כרטיס יצירת משתמש */
-    main {
-      max-width: 540px;
-      margin: 40px auto;
-      padding: 0 20px;
-    }
-
-    .card {
-      padding: 30px;
-      background: white;
-      border: 1px solid #dddddd;
-      border-radius: 16px;
-    }
-
-    h1 {
-      margin: 0 0 8px;
-      font-size: 26px;
-    }
-
-    .intro {
-      margin: 0 0 24px;
-      color: #666666;
-    }
-
-    /* 4. שדות הטופס */
-    label {
-      display: block;
-      margin-bottom: 8px;
-      font-weight: bold;
-    }
-
-    input,
-    select {
-      width: 100%;
-      margin-bottom: 20px;
-      padding: 12px;
-      border: 1px solid #bbbbbb;
-      border-radius: 8px;
-      background: white;
-      color: #171717;
-      font: inherit;
-    }
-
-    .hint {
-      margin: -12px 0 20px;
-      color: #666666;
-      font-size: 14px;
-    }
-
-    button {
-      padding: 12px 20px;
-      border: none;
-      border-radius: 8px;
-      background: #006b50;
-      color: white;
-      font: inherit;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background: #00513c;
-    }
-
-    .submit-button {
-      width: 100%;
-    }
-
-    .logout-button {
-      padding: 8px 16px;
-      border: 1px solid #dddddd;
-      background: white;
-      color: #171717;
-    }
-
-    .logout-button:hover {
-      background: #eeeeee;
-    }
-
-    input:focus-visible,
-    select:focus-visible,
-    button:focus-visible,
-    a:focus-visible {
-      outline: 2px solid #006b50;
-      outline-offset: 3px;
-    }
-    /* מקום לטופס ולרשימת המשתמשים */
-main {
-  max-width: 900px;
-}
-
-.users-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: right;
-}
-
-.users-table th,
-.users-table td {
-  padding: 12px;
-  border-bottom: 1px solid #dddddd;
-}
-
-.users-table th {
-  background: #f4f7f5;
-}
-/* הצגת הרשאות */
-.card + .card {
-  margin-top: 24px;
-}
-
-.permissions-scroll {
-  overflow-x: auto;
-}
-
-.permissions-table {
-  width: 100%;
-  min-width: 580px;
-  border-collapse: collapse;
-  text-align: right;
-}
-
-.permissions-table th,
-.permissions-table td {
-  padding: 12px;
-  border-bottom: 1px solid #dddddd;
-}
-
-.permissions-table th {
-  background: #f4f7f5;
-}
-
-.permission-write {
-  color: #006b50;
-  font-weight: bold;
-}
-
-.permission-folder {
-  margin-top: 16px;
-  padding: 18px;
-  border: 1px solid #dddddd;
-  border-radius: 12px;
-}
-
-.permission-folder h3 {
-  margin-top: 0;
-}
-
-.permission-folder p {
-  margin: 8px 0;
-}
-
-.permission-folder summary {
-  color: #006b50;
-  cursor: pointer;
-}
-
-.permission-folder pre {
-  padding: 12px;
-  background: #f4f7f5;
-  overflow-x: auto;
-  text-align: left;
-}
-
-.permission-note {
-  color: #666666;
-}
-
-code {
-  unicode-bidi: isolate;
-}    
-  </style>
+  <link rel="stylesheet" href="/admin.css">
 </head>
 
 <body>
+<a class="skip-link" href="#main-content">דילוג לתוכן</a>
 
   <!-- כותרת האתר ויציאה מהחשבון -->
   <header>
     <div class="header-content">
 
       <a class="logo" href="/">
-        <span dir="ltr">BIT</span> | קפה ביט
+        <span dir="ltr">BIT</span> | ניהול קפה ביט
       </a>
 
       <div class="account">
@@ -251,15 +37,28 @@ code {
     </div>
   </header>
 
-  <!-- הפעולה היחידה של admin בשלב הזה -->
-  <main>
-    <section class="card" aria-labelledby="permissions-title">
+  <div class="admin-layout">
+    <aside class="sidebar">
+      <p class="sidebar-label">ניהול המערכת</p>
+      <nav aria-label="תפריט ניהול">
+        <a href="/admin?tab=permissions" {{NAV_PERMISSIONS}}>הרשאות</a>
+        <a href="/admin?tab=linux" {{NAV_LINUX}}><span dir="ltr">LINUX</span></a>
+        <a href="/admin?tab=users" {{NAV_USERS}}>משתמשים</a>
+        <a href="/admin?tab=new" {{NAV_NEW}}>משתמש חדש</a>
+      </nav>
+      <p class="sidebar-note">קפה BIT · מעבדת מערכות הפעלה</p>
+    </aside>
+    <main id="main-content">
+      <p class="eyebrow">סביבת הניהול</p>
+      <h1>{{PAGE_TITLE}}</h1>
+      <p class="notice" role="status" {{MESSAGE_HIDDEN}}>{{MESSAGE}}</p>
+    <section class="card" {{SHOW_PERMISSIONS}} aria-labelledby="permissions-title">
 
   <h2 id="permissions-title">מי יכול לעשות מה?</h2>
 
   <p class="permission-note">
     מדיניות ההרשאות של המעבדה — לצפייה בלבד.
-    נתוני Linux בפועל מופיעים מתחת לטבלה.
+    נתוני Linux בפועל מופיעים בכרטיסיית LINUX.
   </p>
 
   <div class="permissions-scroll"
@@ -337,7 +136,12 @@ code {
     הוא חשבון ניהול האתר, ונפרד מקבוצת הנהלה.
   </p>
 
-  <h2>המצב בפועל ב־Linux</h2>
+</section>
+<section class="card" {{SHOW_LINUX}} aria-labelledby="linux-title">
+  <div class="section-heading">
+    <h2 id="linux-title">המצב בפועל ב־Linux</h2>
+    <a class="refresh-button" href="/admin?tab=linux">רענון נתונים</a>
+  </div>
 
   <p class="permission-note">
     הנתונים הבאים נקראים מתוך Linux בכל טעינת העמוד.
@@ -350,8 +154,8 @@ code {
   {{PERMISSIONS_DETAILS}}
 
 </section>
-    <section class="card" style="margin-top: 24px;">
-  <h2>משתמשי המערכת</h2>
+    <section class="card" {{SHOW_USERS}} aria-labelledby="users-title">
+  <h2 id="users-title">משתמשי המערכת</h2>
   <p class="intro">
     המשתמשים נקראים מתוך Linux בכל טעינה של העמוד.
   </p>
@@ -373,12 +177,12 @@ code {
     </table>
   </div>
 </section>
-    <section class="card" aria-labelledby="page-title">
+    <section class="card new-user-card" {{SHOW_NEW}} aria-labelledby="page-title">
 
-      <h1 id="page-title">יצירת משתמש חדש</h1>
+      <h2 id="page-title">יצירת משתמש חדש</h2>
       <p class="intro">הגדירו פרטי כניסה ובחרו תפקיד.</p>
       <!-- הודעת הצלחה או שגיאה שהשרת ממלא -->
-      <p role="status">{{MESSAGE}}</p>
+
       <form action="/users/create" method="post">
 
         <!-- הגנה על הפעולה: הערך יגיע מהשרת -->
@@ -430,6 +234,8 @@ code {
       </form>
     </section>
   </main>
+  </div>
 <script src="/password.js" defer></script>
 </body>
 </html>
+
