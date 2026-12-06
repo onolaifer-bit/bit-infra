@@ -156,6 +156,71 @@ main {
 .users-table th {
   background: #f4f7f5;
 }
+/* הצגת הרשאות */
+.card + .card {
+  margin-top: 24px;
+}
+
+.permissions-scroll {
+  overflow-x: auto;
+}
+
+.permissions-table {
+  width: 100%;
+  min-width: 580px;
+  border-collapse: collapse;
+  text-align: right;
+}
+
+.permissions-table th,
+.permissions-table td {
+  padding: 12px;
+  border-bottom: 1px solid #dddddd;
+}
+
+.permissions-table th {
+  background: #f4f7f5;
+}
+
+.permission-write {
+  color: #006b50;
+  font-weight: bold;
+}
+
+.permission-folder {
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid #dddddd;
+  border-radius: 12px;
+}
+
+.permission-folder h3 {
+  margin-top: 0;
+}
+
+.permission-folder p {
+  margin: 8px 0;
+}
+
+.permission-folder summary {
+  color: #006b50;
+  cursor: pointer;
+}
+
+.permission-folder pre {
+  padding: 12px;
+  background: #f4f7f5;
+  overflow-x: auto;
+  text-align: left;
+}
+
+.permission-note {
+  color: #666666;
+}
+
+code {
+  unicode-bidi: isolate;
+}    
   </style>
 </head>
 
@@ -188,6 +253,103 @@ main {
 
   <!-- הפעולה היחידה של admin בשלב הזה -->
   <main>
+    <section class="card" aria-labelledby="permissions-title">
+
+  <h2 id="permissions-title">מי יכול לעשות מה?</h2>
+
+  <p class="permission-note">
+    מדיניות ההרשאות של המעבדה — לצפייה בלבד.
+    נתוני Linux בפועל מופיעים מתחת לטבלה.
+  </p>
+
+  <div class="permissions-scroll"
+       role="region"
+       aria-label="טבלת מדיניות הרשאות"
+       tabindex="0">
+
+    <table class="permissions-table">
+      <thead>
+        <tr>
+          <th scope="col">קבוצה</th>
+          <th scope="col">
+            מטבח<br>
+            <code dir="ltr">kitchen</code>
+          </th>
+          <th scope="col">
+            הנהלה<br>
+            <code dir="ltr">management</code>
+          </th>
+          <th scope="col">
+            שיווק<br>
+            <code dir="ltr">marketing</code>
+          </th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr>
+          <th scope="row">
+            מטבח<br>
+            <code dir="ltr">bit_kitchen</code>
+          </th>
+          <td class="permission-write">קריאה וכתיבה</td>
+          <td>קריאה בלבד</td>
+          <td>קריאה בלבד</td>
+        </tr>
+
+        <tr>
+          <th scope="row">
+            הנהלה<br>
+            <code dir="ltr">bit_management</code>
+          </th>
+          <td>קריאה בלבד</td>
+          <td class="permission-write">קריאה וכתיבה</td>
+          <td>קריאה בלבד</td>
+        </tr>
+
+        <tr>
+          <th scope="row">
+            שיווק<br>
+            <code dir="ltr">bit_marketing</code>
+          </th>
+          <td>קריאה בלבד</td>
+          <td>קריאה בלבד</td>
+          <td class="permission-write">קריאה וכתיבה</td>
+        </tr>
+      </tbody>
+    </table>
+
+  </div>
+
+  <p>
+    <strong>קריאה בלבד:</strong>
+    כניסה לתיקייה, הצגת התוכן וקריאת קבצים.
+  </p>
+
+  <p>
+    <strong>קריאה וכתיבה:</strong>
+    בנוסף, יצירת תיקיות וקבצים, עריכה ומחיקה,
+    בכפוף להרשאות הפריט והתיקייה.
+  </p>
+
+  <p class="permission-note">
+    <code dir="ltr">admin</code>
+    הוא חשבון ניהול האתר, ונפרד מקבוצת הנהלה.
+  </p>
+
+  <h2>המצב בפועל ב־Linux</h2>
+
+  <p class="permission-note">
+    הנתונים הבאים נקראים מתוך Linux בכל טעינת העמוד.
+    הם מציגים את הרשאות התיקיות הראשיות.
+    לקבצים ולתיקיות בתוכן עשויות להיות הרשאות אחרות.
+    ACL עשוי להוסיף או להגביל הרשאות.
+    זו אינה בדיקת גישה עבור משתמש מסוים.
+  </p>
+
+  {{PERMISSIONS_DETAILS}}
+
+</section>
     <section class="card" style="margin-top: 24px;">
   <h2>משתמשי המערכת</h2>
   <p class="intro">
