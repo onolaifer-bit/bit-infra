@@ -87,10 +87,17 @@ import json
 import pwd
 import subprocess
 
+from pathlib import Path
+
+# שמות ותפקידים שנשמרו עבור המעבדה.
+saved_users = json.loads(
+    Path("site/lab_users.json").read_text(encoding="utf-8")
+)
+
+# בסביבה חדשה בלבד: סיסמת ההדגמה היא שם המשתמש.
 users = [
-    ("dana", "dana", "management"),
-    ("yossi", "yossi", "kitchen"),
-    ("noa", "noa", "marketing"),
+    (user["username"], user["username"], user["role"])
+    for user in saved_users
 ]
 
 helper = "/usr/local/lib/bit-cafe/linux_users.py"
