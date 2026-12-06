@@ -5,6 +5,7 @@ import subprocess
 from html import escape
 from pathlib import Path
 from urllib.parse import urlencode
+from html_sanitizer import clean_html, is_html
 
 HELPER = '/usr/local/lib/bit-cafe/linux_access.py'
 LABELS = {'kitchen': 'מטבח', 'management': 'הנהלה', 'marketing': 'שיווק'}
@@ -65,8 +66,19 @@ def render_workspace(session, path, is_file=False, message='', draft=None):
             content.append(hidden('revision', draft.get('revision', '') if draft is not None else result['revision']))
         text = draft.get('content', '') if draft is not None else result['content']
         readonly = '' if editable else ' readonly'
-        content.append(f'<label for="file-content">קובץ טקסט · עד 64KB · {"קריאה וכתיבה" if editable else "קריאה בלבד"}</label>'
-                       f'<textarea id="file-content" name="content" dir="auto"{readonly}>{escape(text)}</textarea>')
+        rich = is_html(path)
+        if rich:
+            text = clean_html(text)
+        kind = "מסמך HTML מעוצב" if rich else "קובץ טקסט"
+        content.append(f'<p class="access-label">{kind} · עד 64KB · {"קריאה וכתיבה" if editable else "קריאה בלבד"}</p>')
+        if rich and not editable:
+            content.append(f'<article class="rich-document" dir="rtl" aria-label="תוכן המסמך">{text}</article>')
+        else:
+            rich_attribute = ' data-rich-editor' if rich else ''
+            content.append('<label for="file-content">תוכן הקובץ</label>'
+                           f'<textarea id="file-content" name="content" dir="auto"{readonly}{rich_attribute}>{escape(text)}</textarea>')
+            if rich:
+                content.append('<p class="rich-help">כותרות, הדגשות ורשימות נשמרות בקובץ HTML. הדבקה ממקור חיצוני מוכנסת כטקסט פשוט.</p>')
         if editable:
             content.append('<button type="submit">שמירת הקובץ</button></form>')
         content.append(f'<p><a href="{escape(workspace_url(path, True))}">טעינת הקובץ מחדש (מבטלת טקסט שלא נשמר)</a></p>')
@@ -85,6 +97,13 @@ def render_workspace(session, path, is_file=False, message='', draft=None):
         if result.get('limited'):
             content.append('<p>מוצגים עד 300 פריטים.</p>')
         if result['writable']:
+            content.append('<details class="rich-new"><summary>מסמך מעוצב חדש — HTML</summary>')
+            content.append(action_form('create', path, csrf))
+            content.append('<label for="rich-name">שם המסמך (סיומת .html)</label>'
+                           '<input id="rich-name" name="name" placeholder="recipe.html" dir="auto" maxlength="100" pattern=".+\\.[hH][tT][mM][lL]" required>')
+            content.append('<label for="rich-new-content">תוכן המסמך</label>'
+                           '<textarea id="rich-new-content" name="content" data-rich-editor></textarea>'
+                           '<button type="submit">יצירת מסמך מעוצב</button></form></details>')
             content.append('<div class="creation-grid"><section><h2>תיקייה חדשה</h2>')
             content.append(action_form('mkdir', path, csrf))
             content.append('<label for="folder-name">שם התיקייה</label><input id="folder-name" name="name" maxlength="100" required><button>יצירת תיקייה</button></form></section>')
@@ -111,3 +130,4 @@ def render_workspace(session, path, is_file=False, message='', draft=None):
     # מעבר אחד בלבד: תוכן קובץ עם {{סימונים}} נשאר תוכן ולא תבנית.
     page = re.sub(r'\{\{([A-Z_]+)\}\}', lambda m: values[m[1]], template)
     return page, result.get('status', 200) if not result.get('ok') else 200
+
