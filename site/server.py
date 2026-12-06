@@ -6,6 +6,7 @@
 
 from html import escape
 from user_service import list_users, create_user
+from permissions_service import render_permissions
 
 import hashlib
 import hmac
@@ -287,6 +288,10 @@ class CafeHandler(BaseHTTPRequestHandler):
             session["csrf_token"],
         )
         page = page.replace("{{USER_ROWS}}", "".join(rows))
+        page = page.replace(
+            "{{PERMISSIONS_DETAILS}}",
+            render_permissions(),
+        )
         page = page.replace("{{MESSAGE}}", escape(message))
 
         self.send_content(
