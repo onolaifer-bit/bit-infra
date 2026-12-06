@@ -23,6 +23,7 @@ PUBLIC_FILES = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/cafe.png": ("cafe.png", "image/png"),
     "/cafe.jpg": ("cafe.jpg", "image/jpeg"),
+    "/login.html": ("login.html", "text/html; charset=utf-8"),
 }
 
 
