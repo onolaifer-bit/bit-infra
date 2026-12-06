@@ -7,6 +7,7 @@
 from html import escape
 from user_service import list_users, create_user
 from permissions_service import render_permissions
+from html_sanitizer import clean_html, is_html
 from workspace_service import call_access, render_workspace, workspace_url
 
 import hashlib
@@ -39,6 +40,8 @@ PUBLIC_FILES = {
     "/login.html": ("login.html", "text/html; charset=utf-8"),
     "/cafe.png": ("cafe.png", "image/png"),
     "/cafe.jpg": ("cafe.jpg", "image/jpeg"),
+    "/rich_editor.css": ("rich_editor.css", "text/css; charset=utf-8"),
+    "/rich_editor.js": ("rich_editor.js", "text/javascript; charset=utf-8"),
     "/workspace.css": ("workspace.css", "text/css; charset=utf-8"),
     "/admin.css": ("admin.css", "text/css; charset=utf-8"),
     "/password.js": ("password.js", "text/javascript; charset=utf-8"),
@@ -474,9 +477,14 @@ class CafeHandler(BaseHTTPRequestHandler):
                 return
             action = path.rsplit("/", 1)[1]
             selected_path = form.get("path", "")
+            # מסננים HTML בצד השרת גם כשבקשה נשלחה ללא העורך.
+            file_content = form.get("content", "")
+            target = form.get("name", "") if action == "create" else selected_path
+            if action in ("create", "save") and is_html(target):
+                file_content = clean_html(file_content)
             result = call_access(
                 session["username"], action, path=selected_path,
-                name=form.get("name", ""), content=form.get("content", ""),
+                name=form.get("name", ""), content=file_content,
                 revision=form.get("revision", ""),
             )
             if not result.get("ok"):
@@ -541,5 +549,6 @@ if __name__ == "__main__":
 
     finally:
         server.server_close()
+
 
 
