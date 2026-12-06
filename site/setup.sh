@@ -22,7 +22,7 @@ done
 
 # 2. התקנת כלי הרשאות ונעילת תהליך
 sudo apt-get update
-sudo apt-get install -y python3 acl util-linux git-lfs
+sudo apt-get install -y python3 acl util-linux git-lfs libcrypt1
 
 # 3. התקנת הרכיב המוגן
 sudo install -d \
@@ -147,4 +147,7 @@ for username, password, role in users:
     print(f"Created Linux user: {username} ({role})")
 PY
 
+bash "$SITE_DIR/install_access.sh"
+
 echo "BIT environment setup completed."
+
