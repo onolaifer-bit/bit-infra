@@ -7,6 +7,7 @@
 from html import escape
 from user_service import list_users, create_user
 from permissions_service import render_permissions
+from workspace_service import call_access, render_workspace, workspace_url
 
 import hashlib
 import hmac
@@ -38,6 +39,7 @@ PUBLIC_FILES = {
     "/login.html": ("login.html", "text/html; charset=utf-8"),
     "/cafe.png": ("cafe.png", "image/png"),
     "/cafe.jpg": ("cafe.jpg", "image/jpeg"),
+    "/workspace.css": ("workspace.css", "text/css; charset=utf-8"),
     "/admin.css": ("admin.css", "text/css; charset=utf-8"),
     "/password.js": ("password.js", "text/javascript; charset=utf-8"),
 }
@@ -89,13 +91,14 @@ SESSION_LOCK = Lock()
 COOKIE_NAME = "bit_session"
 
 
-def create_session():
+def create_session(username="admin", roles=None):
     """יצירת התחברות חדשה ואסימון הגנה לטפסים."""
 
     token = secrets.token_urlsafe(32)
 
     session = {
-        "username": "admin",
+        "username": username,
+        "roles": roles or [],
         "csrf_token": secrets.token_urlsafe(32),
         "expires": time.time() + SESSION_SECONDS,
     }
@@ -193,7 +196,7 @@ class CafeHandler(BaseHTTPRequestHandler):
 
         length = int(self.headers.get("Content-Length", "0"))
 
-        if length <= 0 or length > 8192:
+        if length <= 0 or length > 262144:
             raise ValueError("גודל טופס לא תקין")
 
         body = self.rfile.read(length).decode("utf-8")
@@ -324,10 +327,40 @@ class CafeHandler(BaseHTTPRequestHandler):
             page.encode("utf-8"),
             "text/html; charset=utf-8",
         )
+    def show_workspace(self, message="", selected_path=None, file_view=None, draft=None):
+        """מסך עובדים; גישה לקבצים נבדקת שוב על ידי Linux בכל פעולה."""
+        session = self.get_session()
+        if session is None:
+            self.redirect("/login.html")
+            return
+        if session["username"] == "admin":
+            self.redirect("/admin")
+            return
+        query = parse_qs(urlsplit(self.path).query)
+        roles = session.get("roles", [])
+        default_path = roles[0] if roles else "kitchen"
+        selected_path = selected_path if selected_path is not None else query.get("path", [default_path])[0]
+        file_view = file_view if file_view is not None else query.get("view") == ["file"]
+        if not message:
+            with SESSION_LOCK:
+                current = SESSIONS.get(self.get_session_token())
+                if current is not None:
+                    message = current.pop("file_message", "")
+        try:
+            page, status = render_workspace(session, selected_path, file_view, message, draft)
+        except OSError:
+            self.send_message(500, "קובץ תצוגת סביבת העבודה חסר. בדקו שהועתקו כל הקבצים.")
+            return
+        self.send_content(status, page.encode("utf-8"), "text/html; charset=utf-8")
+
     def do_GET(self):
         """GET: הצגת עמוד או תמונה."""
 
         path = urlsplit(self.path).path
+
+        if path == "/workspace":
+            self.show_workspace()
+            return
 
         if path in ("/admin", "/admin.html"):
             self.show_admin_page()
@@ -345,7 +378,7 @@ class CafeHandler(BaseHTTPRequestHandler):
 
         path = urlsplit(self.path).path
 
-        if path not in ("/login", "/logout", "/users/create"):
+        if path not in ("/login", "/logout", "/users/create", "/files/mkdir", "/files/create", "/files/save"):
             self.send_message(404, "הפעולה לא נמצאה")
             return
 
@@ -365,7 +398,14 @@ class CafeHandler(BaseHTTPRequestHandler):
                 self.send_message(400, "פרטי ההתחברות ארוכים מדי")
                 return
 
-            if not valid_login(username, password):
+            if username == "admin":
+                authentication = {"ok": valid_login(username, password), "roles": []}
+            else:
+                authentication = call_access(username, "authenticate", password=password)
+            if not authentication.get("ok") and authentication.get("status") in (500, 503, 504):
+                self.send_message(503, authentication["message"])
+                return
+            if not authentication.get("ok"):
                 self.send_message(
                     401,
                     "שם המשתמש או הסיסמה שגויים. "
@@ -379,7 +419,7 @@ class CafeHandler(BaseHTTPRequestHandler):
             with SESSION_LOCK:
                 SESSIONS.pop(old_token, None)
 
-            token = create_session()
+            token = create_session(username, authentication.get("roles", []))
 
             # Secure: העוגייה נשלחת רק דרך HTTPS.
             # יש לפתוח את האתר דרך כתובת הפורט של Codespaces.
@@ -389,7 +429,7 @@ class CafeHandler(BaseHTTPRequestHandler):
                 "HttpOnly; SameSite=Strict; Secure"
             )
 
-            self.redirect("/admin", cookie)
+            self.redirect("/admin" if username == "admin" else "/workspace", cookie)
             return
 
         # ---------- בדיקת התחברות ----------
@@ -427,8 +467,35 @@ class CafeHandler(BaseHTTPRequestHandler):
             self.redirect("/login.html", cookie)
             return
 
-        # ---------- יצירת משתמש: בשלב הבא ----------
-            # ---------- יצירת משתמש Linux ----------
+        # זהות הפעולה מגיעה מההתחברות בלבד, ולא מהטופס.
+        if path.startswith("/files/"):
+            if session["username"] == "admin":
+                self.send_message(403, "פעולות קבצים דורשות כניסה בחשבון עובד Linux.")
+                return
+            action = path.rsplit("/", 1)[1]
+            selected_path = form.get("path", "")
+            result = call_access(
+                session["username"], action, path=selected_path,
+                name=form.get("name", ""), content=form.get("content", ""),
+                revision=form.get("revision", ""),
+            )
+            if not result.get("ok"):
+                draft = form if action in ("save", "create") else None
+                self.show_workspace(result.get("message", "הפעולה נכשלה."),
+                                    selected_path, action == "save", draft)
+                return
+            verb = "התיקייה נוצרה" if action == "mkdir" else "הקובץ נשמר"
+            with SESSION_LOCK:
+                current = SESSIONS.get(self.get_session_token())
+                if current is not None:
+                    current["file_message"] = (
+                        f"{verb}: {result['path']} · "
+                        f"משתמש Linux: {result['username']} · UID {result['uid']}"
+                    )
+            self.redirect(workspace_url(result["path"], action != "mkdir"))
+            return
+
+        # ---------- יצירת משתמש Linux ----------
         if path == "/users/create":
             if session["username"] != "admin":
                 self.send_message(403, "אין הרשאה ליצור משתמשים")
@@ -474,4 +541,5 @@ if __name__ == "__main__":
 
     finally:
         server.server_close()
+
 
