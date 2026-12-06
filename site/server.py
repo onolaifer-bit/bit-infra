@@ -4,6 +4,9 @@
 # הפעלה משורש המאגר: python3 site/server.py
 # ==========================================
 
+from html import escape
+from user_service import list_users, create_user
+
 import hashlib
 import hmac
 import secrets
@@ -34,6 +37,7 @@ PUBLIC_FILES = {
     "/login.html": ("login.html", "text/html; charset=utf-8"),
     "/cafe.png": ("cafe.png", "image/png"),
     "/cafe.jpg": ("cafe.jpg", "image/jpeg"),
+    "/password.js": ("password.js", "text/javascript; charset=utf-8"),
 }
 
 
@@ -228,7 +232,8 @@ class CafeHandler(BaseHTTPRequestHandler):
         self.send_content(200, content, content_type)
 
     def show_admin_page(self):
-        """הצגת מסך הניהול רק למשתמש admin מחובר."""
+            def show_admin_page(self, message=""):
+        """מסך הניהול עם רשימת משתמשים אמיתית מתוך Linux."""
 
         session = self.get_session()
 
@@ -244,23 +249,52 @@ class CafeHandler(BaseHTTPRequestHandler):
             page = (SITE_FOLDER / "admin.html").read_text(
                 encoding="utf-8"
             )
+            users = list_users()
 
         except OSError:
-            self.send_message(500, "לא ניתן לקרוא את admin.html")
+            self.send_message(
+                500,
+                "לא ניתן לטעון את עמוד הניהול או את המשתמשים.",
+            )
             return
 
-        # הכנסת אסימון ההגנה לטפסים שבמסך הניהול
+        rows = []
+
+        for user in users:
+            rows.append(
+                "<tr>"
+                f'<td dir="ltr">{escape(user["username"])}</td>'
+                f'<td>{escape(user["roles"])}</td>'
+                f'<td dir="ltr">{escape(user["groups"])}</td>'
+                f'<td>{user["uid"]}</td>'
+                "</tr>"
+            )
+
+        if not rows:
+            rows.append(
+                '<tr><td colspan="4">'
+                "לא נמצאו משתמשים בקבוצות BIT."
+                "</td></tr>"
+            )
+
+        # הודעה לאחר יצירה מוצלחת
+        if not message:
+            query = parse_qs(urlsplit(self.path).query)
+            if query.get("created") == ["1"]:
+                message = "המשתמש נוצר בהצלחה במערכת Linux."
+
         page = page.replace(
             "{{CSRF_TOKEN}}",
             session["csrf_token"],
         )
+        page = page.replace("{{USER_ROWS}}", "".join(rows))
+        page = page.replace("{{MESSAGE}}", escape(message))
 
         self.send_content(
             200,
             page.encode("utf-8"),
             "text/html; charset=utf-8",
         )
-
     def do_GET(self):
         """GET: הצגת עמוד או תמונה."""
 
@@ -365,16 +399,27 @@ class CafeHandler(BaseHTTPRequestHandler):
             return
 
         # ---------- יצירת משתמש: בשלב הבא ----------
+            # ---------- יצירת משתמש Linux ----------
         if path == "/users/create":
             if session["username"] != "admin":
                 self.send_message(403, "אין הרשאה ליצור משתמשים")
                 return
 
-            self.send_message(
-                501,
-                "ההתחברות עובדת. יצירת משתמשי Linux "
-                "תתווסף בשלב הבא. עדיין לא נוצר משתמש.",
-            )
+            username = form.get("username", "").strip()
+            password = form.get("password", "")
+            role = form.get("role", "")
+
+            result = create_user(username, password, role)
+
+            if not result["ok"]:
+                self.show_admin_page(message=result["message"])
+                return
+
+            # מעבר לעמוד הניהול מחדש:
+            # הרשימה תיקרא שוב מתוך Linux.
+            # רענון הדף לא ישלח שוב את בקשת היצירה.
+            self.redirect("/admin?created=1")
+            return
 
 
 # ==========================================
